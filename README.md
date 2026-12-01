@@ -30,7 +30,8 @@ dependency audit) in their `ci.yml` and call only `security.yml` and
 | `laravel-quality.yml` | `migrate` (create `database/database.sqlite`, run `php artisan migrate --force`) | `false` |
 | `node-quality.yml` | `node-version` (version of production) | `''` |
 | | `node-version-file` (relative to the repository root, e.g. `'app/.nvmrc'`) | `''` |
-| | `working-directory` (folder with the `package.json`; all steps run there) | `'.'` |
+| | `working-directory` (folder with the `package.json`; all steps run there, except Prettier with `prettier-root`) | `'.'` |
+| | `prettier-root` (folder in which Prettier checks all files, e.g. `'.'` for the repository root; empty means `working-directory`) | `''` |
 | | `timeout-minutes` | `20` |
 | `security.yml` | `php-version` (for `composer audit`) | `'8.3'` |
 | | `php-extensions` (for `setup-php`) | `''` |
@@ -40,6 +41,10 @@ dependency audit) in their `ci.yml` and call only `security.yml` and
 A project that raises `timeout-minutes` gives the reason in its `CLAUDE.md`.
 `node-quality.yml` needs exactly one of `node-version` and `node-version-file`;
 with both or neither the job fails.
+With `prettier-root`, Prettier runs in that folder and uses the binary from
+`<working-directory>/node_modules/.bin`, or `npx prettier@3` without one.
+`laravel-quality.yml` runs `npm run build` only when `package.json` has a
+`build` script.
 `security.yml` skips a `composer audit` step with a notice when its package
 list in `composer.lock` is empty (e.g. only `php` in `require`).
 
@@ -92,6 +97,8 @@ jobs:
     with:
       node-version-file: app/.nvmrc
       working-directory: app
+      # Optional: Prettier checks the whole repository, not only app/.
+      # prettier-root: .
   security:
     uses: ditshej/rig-ci/.github/workflows/security.yml@v1
     with:
