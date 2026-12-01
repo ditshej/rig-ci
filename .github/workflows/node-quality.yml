@@ -18,6 +18,10 @@ on:
         description: Folder with the package.json, relative to the repository root. All steps run there.
         type: string
         default: '.'
+      prettier-root:
+        description: Folder in which Prettier checks all files, relative to the repository root, e.g. '.'. Empty means working-directory.
+        type: string
+        default: ''
       timeout-minutes:
         description: Time limit of the job. A project that raises it gives the reason in its CLAUDE.md.
         type: number
@@ -57,9 +61,13 @@ jobs:
         if: hashFiles(format('{0}/package-lock.json', inputs.working-directory)) != ''
         run: npm ci
       - name: Prettier
+        working-directory: ${{ inputs.prettier-root != '' && inputs.prettier-root || inputs.working-directory }}
+        env:
+          WORKING_DIRECTORY: ${{ inputs.working-directory }}
         run: |
-          if [ -x node_modules/.bin/prettier ]; then
-            node_modules/.bin/prettier --check .
+          prettier="$GITHUB_WORKSPACE/$WORKING_DIRECTORY/node_modules/.bin/prettier"
+          if [ -x "$prettier" ]; then
+            "$prettier" --check .
           else
             npx --yes prettier@3 --check .
           fi
