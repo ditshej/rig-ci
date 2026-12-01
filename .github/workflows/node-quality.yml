@@ -22,6 +22,10 @@ on:
         description: Folder in which Prettier checks all files, relative to the repository root, e.g. '.'. Empty means working-directory.
         type: string
         default: ''
+      check-script:
+        description: npm script with the project's own checks, e.g. 'check'. Runs after npm ci in working-directory. Empty means none.
+        type: string
+        default: ''
       timeout-minutes:
         description: Time limit of the job. A project that raises it gives the reason in its CLAUDE.md.
         type: number
@@ -60,6 +64,11 @@ jobs:
       - name: Install npm packages
         if: hashFiles(format('{0}/package-lock.json', inputs.working-directory)) != ''
         run: npm ci
+      - name: Project checks
+        if: inputs.check-script != ''
+        env:
+          CHECK_SCRIPT: ${{ inputs.check-script }}
+        run: npm run "$CHECK_SCRIPT"
       - name: Prettier
         working-directory: ${{ inputs.prettier-root != '' && inputs.prettier-root || inputs.working-directory }}
         env:

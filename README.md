@@ -11,7 +11,7 @@ projects.
 | --- | --- | --- |
 | `laravel-quality.yml` | `quality` | Laravel: Pint, Larastan, Prettier (when installed), Pest with 70 % coverage, frontend build |
 | `php-quality.yml` | `quality` | PHP without Laravel: Pint, PHPStan, Prettier (when installed), Pest with 70 % coverage |
-| `node-quality.yml` | `quality` | Node: Prettier, TypeScript (with a `tsconfig.json`), tests with 70 % coverage |
+| `node-quality.yml` | `quality` | Node: project checks (with `check-script`), Prettier, TypeScript (with a `tsconfig.json`), tests with 70 % coverage |
 | `security.yml` | `security` | every project: CLAUDE.md length (warning), lockfiles, `composer audit`, `npm audit` |
 | `gitleaks.yml` | `gitleaks` | every project: secrets in the commits |
 
@@ -32,6 +32,7 @@ dependency audit) in their `ci.yml` and call only `security.yml` and
 | | `node-version-file` (relative to the repository root, e.g. `'app/.nvmrc'`) | `''` |
 | | `working-directory` (folder with the `package.json`; all steps run there, except Prettier with `prettier-root`) | `'.'` |
 | | `prettier-root` (folder in which Prettier checks all files, e.g. `'.'` for the repository root; empty means `working-directory`) | `''` |
+| | `check-script` (npm script with the project's own checks, e.g. `'check'`; runs after `npm ci` in `working-directory`) | `''` |
 | | `timeout-minutes` | `20` |
 | `security.yml` | `php-version` (for `composer audit`) | `'8.3'` |
 | | `php-extensions` (for `setup-php`) | `''` |
@@ -99,6 +100,8 @@ jobs:
       working-directory: app
       # Optional: Prettier checks the whole repository, not only app/.
       # prettier-root: .
+      # Optional: run the project's own checks with `npm run check`.
+      # check-script: check
   security:
     uses: ditshej/rig-ci/.github/workflows/security.yml@v1
     with:
