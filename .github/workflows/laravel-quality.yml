@@ -33,7 +33,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: ${{ inputs.timeout-minutes }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: ditshej/rig-ci/checkout@v1
       - uses: shivammathur/setup-php@v2
         with:
           php-version: ${{ inputs.php-version }}
