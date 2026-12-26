@@ -19,6 +19,29 @@ Projects on another stack keep their own `quality` job (and their own
 dependency audit) in their `ci.yml` and call only `security.yml` and
 `gitleaks.yml`.
 
+## Checkout action (SHA-1 and SHA-256)
+
+`checkout/action.yml` checks out the commit of the run. All workflows here use
+it instead of `actions/checkout`, which always creates a SHA-1 repository and
+fails on a repository in the SHA-256 object format
+(`couldn't find remote ref <64-character SHA>`).
+
+- SHA-1 (`GITHUB_SHA` has 40 characters): runs `actions/checkout@v5`, as before.
+- SHA-256 (64 characters): `git init --object-format=sha256`, fetches
+  `GITHUB_SHA` (or `GITHUB_REF` when the server refuses the SHA) and checks it
+  out detached. The token is not stored in `.git/config`. No submodules, no LFS.
+
+Inputs: `fetch-depth` (default `1`, `0` fetches the whole history) and `token`
+(default `github.token`).
+
+A project's own jobs (e.g. the `quality` job of a neutral project) use it the
+same way:
+
+```yaml
+    steps:
+      - uses: ditshej/rig-ci/checkout@v1
+```
+
 ## Inputs
 
 | Workflow | Input | Default |
@@ -132,6 +155,9 @@ Notes:
   on purpose.
 - Test a change before moving `v1`: call the workflow from one project with
   `@<branch>` on a test branch, check the run, then release.
+- The workflows call `ditshej/rig-ci/checkout@v1`, not the branch. A change of
+  the checkout action is tested by calling `ditshej/rig-ci/checkout@<branch>`
+  directly from a test job in a project.
 
 ## Rules
 

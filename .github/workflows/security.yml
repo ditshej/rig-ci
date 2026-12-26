@@ -27,7 +27,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v5
+      - uses: ditshej/rig-ci/checkout@v1
       - name: CLAUDE.md length (warning only)
         run: |
           # With Laravel Boost the project part lives in .ai/guidelines/project.md.

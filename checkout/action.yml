@@ -1,0 +1,54 @@
+# rig-ci: check out the repository for repositories in the SHA-1 and the
+# SHA-256 object format. actions/checkout always creates a SHA-1 repository
+# and fails on SHA-256 ("couldn't find remote ref"). See README.md.
+name: rig-ci checkout
+description: Check out the commit of the run (GITHUB_SHA), for SHA-1 and SHA-256 repositories.
+
+inputs:
+  fetch-depth:
+    description: Number of commits to fetch. 0 fetches the whole history.
+    default: '1'
+  token:
+    description: Token for the fetch.
+    default: ${{ github.token }}
+
+runs:
+  using: composite
+  steps:
+    - name: Detect object format
+      id: format
+      shell: bash
+      run: |
+        if [ ${#GITHUB_SHA} -eq 64 ]; then
+          echo "format=sha256" >> "$GITHUB_OUTPUT"
+        else
+          echo "format=sha1" >> "$GITHUB_OUTPUT"
+        fi
+    - uses: actions/checkout@v5
+      if: steps.format.outputs.format == 'sha1'
+      with:
+        fetch-depth: ${{ inputs.fetch-depth }}
+        token: ${{ inputs.token }}
+    - name: Check out (SHA-256)
+      if: steps.format.outputs.format == 'sha256'
+      shell: bash
+      working-directory: ${{ github.workspace }}
+      env:
+        TOKEN: ${{ inputs.token }}
+        FETCH_DEPTH: ${{ inputs.fetch-depth }}
+      run: |
+        set -euo pipefail
+        auth=$(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)
+        echo "::add-mask::$auth"
+        header="http.extraheader=AUTHORIZATION: basic $auth"
+        depth=()
+        if [ "$FETCH_DEPTH" != 0 ]; then depth=(--depth="$FETCH_DEPTH"); fi
+        git init -q --object-format=sha256 .
+        git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
+        # The credentials stay out of .git/config, unlike actions/checkout.
+        git -c "$header" fetch --no-tags --no-recurse-submodules "${depth[@]}" \
+            origin "+$GITHUB_SHA:refs/remotes/origin/rig-ci-checkout" \
+          || git -c "$header" fetch --no-tags --no-recurse-submodules "${depth[@]}" \
+            origin "+$GITHUB_REF:refs/remotes/origin/rig-ci-checkout"
+        git checkout -q --detach "$GITHUB_SHA"
+        echo "Checked out $GITHUB_SHA (SHA-256)"
